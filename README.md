@@ -119,7 +119,7 @@ El control compara números; **no** verifica que la interpretación sea correcta
 | Datos sintéticos solo con `--sample` y aviso visible | Permiten desarrollar sin red | Nunca como evidencia |
 | El progreso de la ejecución vive en memoria | Basta para un proceso local y no añade tablas | Con más de un *worker* habría que guardarlo en la base |
 | Una sola ejecución a la vez (409) | Dos a la vez se pisarían la tabla `records` | No hay cola: la segunda petición se rechaza. El candado es del proceso de la API: no cubre una ejecución lanzada a la vez por línea de comandos |
-| Filas y artefactos se guardan juntos al final | Un fallo a mitad no deja el tablero mezclando dos ejecuciones | En SQLite el `DROP TABLE` de `records` no entra en la transacción; la ventana es de milisegundos y sin red de por medio |
+| Filas y artefactos se guardan juntos al final | Un fallo a mitad no deja el tablero mezclando dos ejecuciones | Mientras se guarda, SQLite no admite otra escritura; son milisegundos y sin red de por medio |
 | La conciliación supone que se descargó todo el dataset | Así la diferencia es solo lo que quitó la limpieza | Con más filas que `max_rows` (50 000) la descarga se corta y la diferencia incluiría lo no descargado; este dataset tiene 19 618 |
 | Si falla la consulta de conciliación, el pipeline termina igual | Los datos ya están validados y guardados | El tablero dice «sin conciliar» hasta la siguiente ejecución |
 | Se conservan los tres últimos JSON crudos | El botón no debe llenar el disco | Las descargas anteriores se borran |
@@ -241,8 +241,8 @@ conciliación (la muestra sintética no tiene fuente con la que conciliar).
 
 ```text
 > pytest -q
-............................................                             [100%]
-44 passed, 1 warning
+.............................................                            [100%]
+45 passed, 1 warning
 
 > npm test
  ✓ src/motion.test.ts (8 tests)

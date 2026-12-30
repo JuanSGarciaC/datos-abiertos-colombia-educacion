@@ -112,6 +112,16 @@ def test_un_fallo_tardio_no_deja_la_base_a_medias(tmp_path, monkeypatch):
     assert client.get("/api/overview").json()["meta"]["source"] == "demo-sintetica"
 
 
+def test_un_fallo_al_guardar_deshace_tambien_la_tabla(tmp_path, monkeypatch):
+    """El fallo llega con la tabla ya sustituida: deben volver las filas anteriores, no quedar las nuevas ni ninguna."""
+    client = _client(tmp_path, monkeypatch)
+    pl.run("", use_sample=True)
+    before = pd.read_sql("SELECT * FROM records", pl.engine)
+    monkeypatch.setattr(pl, "put_artifact", lambda *a, **k: 1 / 0)
+    assert client.post("/api/run").status_code == 500
+    pd.testing.assert_frame_equal(pd.read_sql("SELECT * FROM records", pl.engine), before)
+
+
 def test_csv_bloqueado_no_tumba_la_ejecucion(tmp_path, monkeypatch):
     client = _client(tmp_path, monkeypatch)
     monkeypatch.setattr(pd.DataFrame, "to_csv", lambda *a, **k: (_ for _ in ()).throw(PermissionError("abierto en Excel")))

@@ -83,6 +83,8 @@ def run(config_path: str, use_sample: bool = False, sample_params: SampleParams 
                  "summary": summary, "reconcile": conc}
     init_db()
     with engine.begin() as conn:
+        # sqlite3 no abre transacción antes de DROP/CREATE: sin este BEGIN, el cambio de tabla se confirmaría solo.
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
         clean.to_sql("records", conn, if_exists="replace", index=False)
         for key, payload in artifacts.items():
             put_artifact(key, payload, conn)
