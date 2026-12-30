@@ -9,7 +9,7 @@ import type { Category, Overview, Quality, Reconcile, RunStatus, SeriesPoint } f
 const nf = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
 const n = (x: number) => nf.format(x);
 
-function SeriesChart({ points, anomalies }: { points: SeriesPoint[]; anomalies: string[] }) {
+function SeriesChart({ points, anomalies, yearly }: { points: SeriesPoint[]; anomalies: string[]; yearly: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 640, H = 240, L = 76, R = 12, T = 12, B = 28;
   const max = Math.max(...points.map((p) => p.value), 1);
@@ -17,7 +17,7 @@ function SeriesChart({ points, anomalies }: { points: SeriesPoint[]; anomalies: 
   const y = (v: number) => T + (1 - v / max) * (H - T - B);
   const complete = points.filter((p) => !p.partial);
   const path = (arr: SeriesPoint[], offset = 0) => arr.map((p, i) => `${i ? "L" : "M"}${x(i + offset)},${y(p.value)}`).join("");
-  const shown = hover ?? points.length - 1;
+  const shown = Math.min(hover ?? Infinity, points.length - 1); // la serie puede acortarse con el puntero encima
   const cur = points[shown];
   const step = Math.max(1, Math.round(points.length / 6));
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -27,7 +27,7 @@ function SeriesChart({ points, anomalies }: { points: SeriesPoint[]; anomalies: 
   };
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Valor mensual" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={yearly ? "Valor anual" : "Valor mensual"} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line className="grid" x1={L} x2={W - R} y1={y(max * t)} y2={y(max * t)} />
@@ -45,7 +45,7 @@ function SeriesChart({ points, anomalies }: { points: SeriesPoint[]; anomalies: 
       <figcaption aria-live="polite">
         <strong>{cur.month}</strong>: {n(cur.value)}
         {cur.partial && <span className="tag warn"> mes incompleto</span>}
-        {anomalies.includes(cur.month) && <span className="tag warn"> mes atípico</span>}
+        {anomalies.includes(cur.month) && <span className="tag warn"> {yearly ? "año" : "mes"} atípico</span>}
       </figcaption>
     </figure>
   );
@@ -135,7 +135,9 @@ export default function App() {
 
   useEffect(() => {
     if (!ov) return;
-    getSeries(category || undefined).then(setSeries).catch((e: Error) => setError(e.message));
+    let vigente = true; // si se cambia de categoría antes de que responda, esa respuesta ya no vale
+    getSeries(category || undefined).then((s) => { if (vigente) setSeries(s); }).catch((e: Error) => { if (vigente) setError(e.message); });
+    return () => { vigente = false; };
   }, [ov, category]);
 
   // Entrada (A1+A2): tarjetas y KPI aparecen en escalera al entrar en pantalla. Solo con la marca que pone main.tsx.
@@ -264,7 +266,7 @@ export default function App() {
                   </select>
                 </label>
               </div>
-              {series.length > 0 && <SeriesChart points={series} anomalies={anomalies} />}
+              {series.length > 0 && <SeriesChart points={series} anomalies={anomalies} yearly={yearly} />}
               <p className="note">
                 {yearly ? "Los años atípicos solo se señalan en la serie total. La fuente no indica si el último año está completo. " : "Línea discontinua: mes incompleto, fuera del cambio mensual. Los meses atípicos solo se señalan en la serie total. "}
                 La serie es descriptiva; no pronostica.

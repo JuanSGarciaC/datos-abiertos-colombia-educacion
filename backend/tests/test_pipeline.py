@@ -44,6 +44,7 @@ def test_muestra_rechaza_parametros_invalidos(tmp_path, monkeypatch):
     d = client.get("/api/sample/params").json()
     assert client.post("/api/sample", json={**d, "end": "2020-01-01"}).status_code == 422
     assert client.post("/api/sample", json={**d, "anomaly_month": "2024-13"}).status_code == 422
+    assert client.post("/api/sample", json={**d, "seed": -1}).status_code == 422
 
 
 def test_no_sobrescribe_datos_reales(tmp_path, monkeypatch):

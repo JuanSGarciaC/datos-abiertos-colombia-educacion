@@ -117,3 +117,14 @@ def test_csv_bloqueado_no_tumba_la_ejecucion(tmp_path, monkeypatch):
     monkeypatch.setattr(pd.DataFrame, "to_csv", lambda *a, **k: (_ for _ in ()).throw(PermissionError("abierto en Excel")))
     assert client.post("/api/run").status_code == 200
     assert client.get("/api/overview").json()["meta"]["source"].startswith("https://www.datos.gov.co")
+
+
+def test_descarga_sin_filas_validas_conserva_lo_anterior(tmp_path, monkeypatch):
+    """La fuente cambia el formato del año: las columnas existen, pero ninguna fila sirve."""
+    inservibles = [{**r, "a_o": "Año " + r["a_o"]} for r in ROWS]
+    client = _client(tmp_path, monkeypatch, fetch=lambda *a, **k: inservibles)
+    pl.run("", use_sample=True)
+    res = client.post("/api/run")
+    assert res.status_code == 500 and "ninguna fila" in res.json()["detail"].lower()
+    assert client.get("/api/overview").json()["meta"]["source"] == "demo-sintetica"
+    assert not list(tmp_path.glob("data/raw/*.json"))

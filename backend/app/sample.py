@@ -19,7 +19,7 @@ class SampleCategory(BaseModel):
 
 
 class SampleParams(BaseModel):
-    seed: int = 7
+    seed: int = Field(7, ge=0, le=2**32 - 1)  # límites de numpy y pandas
     start: date = date(2023, 1, 1)
     end: date = date(2025, 10, 14)  # un fin a mitad de mes deja un último mes incompleto
     categories: list[SampleCategory] = Field(

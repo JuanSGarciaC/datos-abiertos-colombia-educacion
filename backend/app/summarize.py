@@ -23,8 +23,8 @@ def fmt(x: float, decimals: int = 0) -> str:
 
 
 def numbers_in(text: str) -> set[str]:
-    """Números de un texto, sin separadores (1.234,5 -> 12345)."""
-    return {re.sub(r"[.,]", "", t) for t in _NUM.findall(text)}
+    """Números de un texto, sin puntos de miles (1.234,5 -> 1234,5). La coma decimal cuenta: 30,5 no es 305."""
+    return {re.sub(r"\.(?=\d{3})", "", t) for t in _NUM.findall(text)}
 
 
 def build_facts(metrics: dict, quality: dict) -> list[dict]:

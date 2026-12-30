@@ -53,6 +53,8 @@ def run(config_path: str, use_sample: bool = False, sample_params: SampleParams 
     clean, report = validate(raw, cols)
     log.info("Filas válidas: %d de %d", report.rows_out, report.rows_in)
     if rows is not None:
+        if clean.empty:
+            raise ValueError("ninguna fila de la fuente superó la validación; revisa las columnas en dataset.yaml.")
         save_raw(rows)  # después de validar: una descarga inservible no desplaza a las copias crudas buenas
 
     progress.update(stage="analizar")

@@ -40,7 +40,8 @@ def validate(raw: pd.DataFrame, cols: ColumnsCfg) -> tuple[pd.DataFrame, Quality
     # 1) Duplicados: filas completas idénticas o, si hay clave, misma clave y mismas cifras
     #    (la fuente puede repetir un registro cambiando solo un texto, como el nombre del municipio)
     subset = [*cols.key, *(cols.value_columns or []), *([cols.value] if cols.value else [])] if cols.key else None
-    df = raw.drop_duplicates(subset=subset)
+    #    Se comparan como texto: la fuente puede traer objetos JSON (ubicaciones), que pandas no sabe comparar.
+    df = raw[~raw.astype(str).duplicated(subset=subset)]
     report.duplicates_removed = len(raw) - len(df)
 
     out = pd.DataFrame(index=df.index)

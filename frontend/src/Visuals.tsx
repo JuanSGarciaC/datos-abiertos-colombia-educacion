@@ -39,7 +39,7 @@ export function Kpis({ m, series, yearly }: { m: Metrics; series: SeriesPoint[];
         <div>
           <span className="k">{yearly ? "Último año" : "Último mes completo"} · {m.last_month}</span>
           <b><CountUp value={m.last_value ?? 0} /></b>
-          <span className={`delta ${ch == null ? "" : ch > 0 ? "up" : "down"}`}>
+          <span className={`delta ${!ch ? "" : ch > 0 ? "up" : "down"}`}>
             {ch == null ? "sin comparación" : `${ch > 0 ? "▲ +" : ch < 0 ? "▼ " : ""}${ch.toLocaleString("es-CO")} % vs ${m.prev_month}`}
           </span>
         </div>
@@ -55,7 +55,8 @@ export function Kpis({ m, series, yearly }: { m: Metrics; series: SeriesPoint[];
 }
 
 export function Heatmap({ series }: { series: SeriesPoint[] }) {
-  const [sel, setSel] = useState<SeriesPoint | null>(null);
+  const [mes, setMes] = useState<string | null>(null); // solo el período: la cifra sale siempre de la serie actual
+  const sel = series.find((p) => p.month === mes);
   const by = new Map(series.map((p) => [p.month, p]));
   const years = [...new Set(series.map((p) => p.month.slice(0, 4)))];
   const max = Math.max(...series.map((p) => p.value), 1);
@@ -74,7 +75,7 @@ export function Heatmap({ series }: { series: SeriesPoint[] }) {
               return (
                 <button key={i} className={`hc${p.partial ? " partial" : ""}`} style={{ background: `color-mix(in srgb, var(--accent) ${pct}%, var(--surface))` }}
                   aria-label={`${p.month}: ${n(p.value)}${p.partial ? " (incompleto)" : ""}`}
-                  onPointerEnter={() => setSel(p)} onFocus={() => setSel(p)} onClick={() => setSel(p)} />
+                  onPointerEnter={() => setMes(p.month)} onFocus={() => setMes(p.month)} onClick={() => setMes(p.month)} />
               );
             })}
           </div>
@@ -118,7 +119,8 @@ export function YearOverYear({ series }: { series: SeriesPoint[] }) {
 }
 
 export function AnnualBars({ series, anomalies, source = {} }: { series: SeriesPoint[]; anomalies: string[]; source?: Record<string, number> }) {
-  const [sel, setSel] = useState<SeriesPoint | null>(null);
+  const [mes, setMes] = useState<string | null>(null); // solo el período: la cifra sale siempre de la serie actual
+  const sel = series.find((p) => p.month === mes);
   const W = 640, H = 220, L = 76, R = 8, T = 10, B = 26;
   const max = Math.max(...series.map((p) => Math.max(p.value, source[p.month] ?? 0)), 1);
   const slot = (W - L - R) / Math.max(series.length, 1);
@@ -140,7 +142,7 @@ export function AnnualBars({ series, anomalies, source = {} }: { series: SeriesP
               <rect x={L + i * slot + slot * 0.12} y={H - B - h} width={slot * 0.76} height={Math.max(h, 0)} rx={2}
                 fill={anomalies.includes(p.month) ? "var(--warn)" : "var(--accent)"} opacity={sel?.month === p.month ? 1 : 0.8}
                 tabIndex={0} role="img" aria-label={`${p.month}: ${n(p.value)}${source[p.month] ? `; publicado ${n(source[p.month])}` : ""}`}
-                onPointerEnter={() => setSel(p)} onFocus={() => setSel(p)} onClick={() => setSel(p)} />
+                onPointerEnter={() => setMes(p.month)} onFocus={() => setMes(p.month)} onClick={() => setMes(p.month)} />
               {i % step === 0 && <text className="tick" x={L + i * slot + slot / 2} y={H - 8} textAnchor="middle">{p.month}</text>}
             </g>
           );
