@@ -86,3 +86,11 @@ def test_etiquetas_unifican_codigos_y_guion_es_sin_categoria():
     clean, rep = validate(raw, ColumnsCfg(date="fecha", category="dep", value="valor",
                                           category_labels={"5": "Antioquia", "05": "Antioquia"}))
     assert clean["category"].tolist() == ["Antioquia", "Antioquia"] and rep.missing_category == 1
+
+
+def test_columnas_con_objetos_no_rompen_la_busqueda_de_copias():
+    # datos.gov.co entrega las ubicaciones como objetos JSON.
+    punto = {"type": "Point", "coordinates": [-74.1, 4.6]}
+    raw = pd.DataFrame({"fecha": ["2024-01-01"] * 3, "dep": ["A"] * 3, "valor": ["1", "1", "2"], "punto": [punto, dict(punto), punto]})
+    clean, rep = validate(raw, COLS)
+    assert rep.duplicates_removed == 1 and len(clean) == 2

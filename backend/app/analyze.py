@@ -17,12 +17,12 @@ def monthly_series(df: pd.DataFrame, category: str | None = None, assume_complet
         return pd.DataFrame(columns=["month", "value", "partial"])
     rule, label = ("YS", "%Y") if freq == "year" else ("MS", "%Y-%m")
     s = data.set_index("date")["value"].resample(rule).sum()
-    last_day = data["date"].max()
+    last_day = df["date"].max()  # del dataset entero: una categoría sin filas los últimos días no deja el mes incompleto
     # Con datos ya mensuales (fecha = día 1) no se puede saber si el último mes está incompleto.
     partial = freq == "month" and (not assume_complete) and last_day.day < calendar.monthrange(last_day.year, last_day.month)[1]
     out = pd.DataFrame({"month": s.index.strftime(label), "value": s.values})  # "month" guarda el período (mes o año)
     out["partial"] = False
-    if partial:
+    if partial and data["date"].max().to_period("M") == last_day.to_period("M"):
         out.loc[out.index[-1], "partial"] = True
     return out
 
@@ -48,7 +48,7 @@ def compute_metrics(df: pd.DataFrame, assume_complete: bool = False, freq: str =
         "date_max": df["date"].max().date().isoformat(),
         "n_categories": int(by_cat.size),
         "top_categories": top,
-        "top3_share": round(sum(t["share"] for t in top[:3]), 1),
+        "top3_share": round(float(by_cat.head(3).sum()) / total * 100, 1) if total else 0.0,
         "partial_last_month": bool(series["partial"].any()),
         "months_complete": int(len(complete)),  # períodos completos (meses o años)
         "period": freq,

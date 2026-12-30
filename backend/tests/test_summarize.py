@@ -30,4 +30,13 @@ def test_resumen_mock_no_usa_fallback():
 
 
 def test_numbers_in():
-    assert numbers_in("1.234,5 y 2024-03") == {"12345", "2024", "03"}
+    assert numbers_in("1.234,5 y 2024-03") == {"1234,5", "2024", "03"}
+
+
+def test_control_de_cifras_distingue_la_coma_decimal():
+    facts = build_facts(METRICS, QUALITY)
+    for mala in ("305 %", "3,05 %", "30.5 %"):
+        out = {s["fact_id"]: s for s in verify(facts, [{"fact_id": "concentracion", "text": f"Antioquia concentra el {mala}."}])}
+        assert out["concentracion"]["fallback"], mala
+    out = {s["fact_id"]: s for s in verify(facts, [{"fact_id": "concentracion", "text": "Antioquia concentra el 30,5 %."}])}
+    assert not out["concentracion"]["fallback"]

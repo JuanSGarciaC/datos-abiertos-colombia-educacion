@@ -50,3 +50,18 @@ def test_serie_anual_y_metricas():
     assert list(s["month"])[:2] == ["2010", "2011"] and not s["partial"].any()
     m = compute_metrics(df, assume_complete=True, freq="year")
     assert m["period"] == "year" and m["last_month"] == "2019" and m["trend_direction"] == "sube"
+
+
+def test_el_mes_incompleto_de_una_categoria_lo_decide_el_dataset():
+    # El dataset llega al 29 de febrero: que A no tenga filas los últimos días no hace incompleto su mes.
+    df = _df(["2024-01-10", "2024-02-27", "2024-02-29"], [1, 1, 1], ["A", "A", "B"])
+    assert not monthly_series(df, "A")["partial"].any()
+    # El dataset se corta el 10 de marzo: febrero de A está completo; marzo de B, no.
+    df = _df(["2024-02-27", "2024-03-10"], [1, 1], ["A", "B"])
+    assert not monthly_series(df, "A")["partial"].any()
+    assert monthly_series(df, "B")["partial"].iloc[-1]
+
+
+def test_las_tres_primeras_se_suman_antes_de_redondear():
+    m = compute_metrics(_df(["2024-01-31"] * 3, [1, 1, 1], ["A", "B", "C"]))
+    assert m["top3_share"] == 100.0

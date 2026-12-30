@@ -205,7 +205,7 @@ pytest -q
 ```
 
 Cubren la validación, el análisis, el control de cifras, el pipeline completo con la API, la ejecución desde la API
-(progreso, 409, 502, conciliación caída, fallo tardío sin dejar la base a medias, CSV bloqueado) y la lectura del `dataset.yaml`. Ninguna toca la red.
+(progreso, 409, 502, conciliación caída, fallo tardío sin dejar la base a medias, descarga sin filas válidas, CSV bloqueado) y la lectura del `dataset.yaml`. Ninguna toca la red.
 
 Frontend (vitest):
 
@@ -237,12 +237,12 @@ conciliación (la muestra sintética no tiene fuente con la que conciliar).
 <details>
 <summary>Ver capturas</summary>
 
-**Pruebas pasando** (salida del 2026-11-21; el CI las corre en cada push, ver la insignia de arriba)
+**Pruebas pasando** (salida del 2026-12-29; el CI las corre en cada push, ver la insignia de arriba)
 
 ```text
 > pytest -q
-.......................................                                  [100%]
-39 passed, 1 warning
+............................................                             [100%]
+44 passed, 1 warning
 
 > npm test
  ✓ src/motion.test.ts (8 tests)
